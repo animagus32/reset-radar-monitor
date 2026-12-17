@@ -1,0 +1,26 @@
+name: Check reset announcements
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reset-radar
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && github.repository == 'animagus32/reset-radar-monitor'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test classification and duplicate handling
+        run: node --test test.mjs
+      - name: Scan public sources and publish verified changes
+        run: node monitor.mjs
+        env:
+          RADAR_ORIGIN: ${{ vars.RADAR_ORIGIN }}
+          RADAR_SIGNING_KEY: ${{ secrets.RADAR_SIGNING_KEY }}
